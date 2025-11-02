@@ -1,6 +1,8 @@
+
 package view;
 
 import controller.KontakController;
+import java.awt.event.KeyEvent;
 import java.io.*;
 import model.Kontak;
 import javax.swing.*;
@@ -9,6 +11,8 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.swing.table.TableRowSorter;
+
 
 public class PengelolaanKontakFrame extends javax.swing.JFrame {
 
@@ -17,13 +21,25 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
 
     public PengelolaanKontakFrame() {
         initComponents();
+        setTitle("Aplikasi Pengelolaan Kontak");
 
         controller = new KontakController();
+        model = new DefaultTableModel(new String[]
+        {"ID","No", "Nama", "Nomor Telepon", "Kategori"}, 0){
+        @Override
+    public boolean isCellEditable(int row, int column) {
+        return false; // Semua sel tidak bisa diedit
+    }
+        };
 
-        model = new DefaultTableModel(new String[]{"No", "Nama", "Nomor Telepon", "Kategori"}, 0);
         tblKontak.setModel(model);
         loadContacts();
-    }
+    
+}
+
+
+
+    
 
     private void loadContacts() {
         try {
@@ -33,12 +49,19 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
             int rowNumber = 1;
             for (Kontak contact : contacts) {
                 model.addRow(new Object[]{
+                    contact.getId(), // ← simpan ID asli
                     rowNumber++,
                     contact.getNama(),
                     contact.getNomorTelepon(),
                     contact.getKategori()
                 });
             }
+
+            // Sembunyikan kolom ID dari tampilan JTable
+            tblKontak.getColumnModel().getColumn(0).setMinWidth(0);
+            tblKontak.getColumnModel().getColumn(0).setMaxWidth(0);
+            tblKontak.getColumnModel().getColumn(0).setWidth(0);
+
         } catch (SQLException e) {
             showError(e.getMessage());
         }
@@ -125,20 +148,15 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
     }
 
     private void populateInputFields(int selectedRow) {
-        // Ambil data dari JTable
-        String nama = model.getValueAt(selectedRow, 1).toString();
-        String nomorTelepon = model.getValueAt(selectedRow, 2).toString();
-        String kategori = model.getValueAt(selectedRow, 3).toString();
-// Set data ke komponen input 
-        txtNama.setText(nama);
-        txtNomorTelepon.setText(nomorTelepon);
-        cmbKategori.setSelectedItem(kategori);
+        txtNama.setText(model.getValueAt(selectedRow, 2).toString());
+        txtNomorTelepon.setText(model.getValueAt(selectedRow, 3).toString());
+        cmbKategori.setSelectedItem(model.getValueAt(selectedRow, 4).toString());
     }
 
     private void deleteContact() {
         int selectedRow = tblKontak.getSelectedRow();
         if (selectedRow != -1) {
-            int id = (int) model.getValueAt(selectedRow, 0);
+            int id = (int) model.getValueAt(selectedRow, 0); // Sekarang ini benar-benar ID dari database
             try {
                 controller.deleteContact(id);
                 loadContacts();
@@ -146,8 +164,9 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
                 clearInputFields();
             } catch (SQLException e) {
                 showError(e.getMessage());
-
             }
+        } else {
+            JOptionPane.showMessageDialog(this, "Pilih kontak yang ingin dihapus terlebih dahulu.");
         }
     }
 
@@ -210,6 +229,11 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
         txtNama.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 102), 2));
 
         txtNomorTelepon.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 102), 2));
+        txtNomorTelepon.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtNomorTeleponKeyTyped(evt);
+            }
+        });
 
         cmbKategori.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Keluarga", "Teman", "Kantor" }));
         cmbKategori.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 102), 2));
@@ -335,8 +359,6 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
             }
         ));
         tblKontak.setShowGrid(true);
-        tblKontak.setShowHorizontalLines(true);
-        tblKontak.setShowVerticalLines(true);
         tblKontak.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tblKontakMouseClicked(evt);
@@ -452,205 +474,250 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
         importFromCSV();
     }//GEN-LAST:event_btnImportActionPerformed
 
-    private void searchContact() {
-        String keyword = txtPencarian.getText().trim();
-        if (!keyword.isEmpty()) {
-            try {
-                List<Kontak> contacts = controller.searchContacts(keyword);
-                model.setRowCount(0); // Bersihkan tabel
-                for (Kontak contact : contacts) {
-                    model.addRow(new Object[]{
-                        contact.getId(),
-                        contact.getNama(),
-                        contact.getNomorTelepon(),
-                        contact.getKategori()
-                    });
-                }
-                if (contacts.isEmpty()) {
-                    JOptionPane.showMessageDialog(this, "Tidak ada kontak ditemukan.");
-                }
-            } catch (SQLException ex) {
-                showError(ex.getMessage());
-            }
-        } else {
-            loadContacts();
+    private void txtNomorTeleponKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNomorTeleponKeyTyped
+        char c = evt.getKeyChar();
+        if (!Character.isDigit(c) && c != KeyEvent.VK_BACK_SPACE && c != KeyEvent.VK_DELETE) {
+            evt.consume(); // mencegah karakter non-angka
+            JOptionPane.showMessageDialog(this, "Hanya boleh angka!", "Peringatan", JOptionPane.WARNING_MESSAGE);
         }
+    }//GEN-LAST:event_txtNomorTeleponKeyTyped
+
+    private void searchContact() {
+
+    String keyword = txtPencarian.getText().trim();
+    TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(model);
+    tblKontak.setRowSorter(sorter);
+
+    if (keyword.isEmpty()) {
+        sorter.setRowFilter(null);
+    } else {
+        sorter.setRowFilter(RowFilter.regexFilter("(?i)" + keyword, 2)); // col 2 = Nama
     }
+
+}
 
     private void exportToCSV() {
-        JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("Simpan File CSV");
-        int userSelection = fileChooser.showSaveDialog(this);
-        if (userSelection == JFileChooser.APPROVE_OPTION) {
-            File fileToSave = fileChooser.getSelectedFile();
 
-            // Tambahkan ekstensi .csv jika pengguna tidak menambahkannya 
-            if (!fileToSave.getAbsolutePath().endsWith(".csv")) {
-                fileToSave = new File(fileToSave.getAbsolutePath() + ".csv");
+    JFileChooser fileChooser = new JFileChooser();
+    fileChooser.setDialogTitle("Simpan File CSV");
+    int userSelection = fileChooser.showSaveDialog(this);
+    if (userSelection == JFileChooser.APPROVE_OPTION) {
+        File fileToSave = fileChooser.getSelectedFile();
+
+        if (!fileToSave.getAbsolutePath().endsWith(".csv")) {
+            fileToSave = new File(fileToSave.getAbsolutePath() + ".csv");
+        }
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileToSave))) {
+            writer.write("ID,Nama,Nomor Telepon,Kategori\n"); // Header CSV
+
+            for (int i = 0; i < model.getRowCount(); i++) {
+                writer.write(
+                        model.getValueAt(i, 0) + "," // ID
+                        + model.getValueAt(i, 2) + "," // Nama
+                        + model.getValueAt(i, 3) + "," // Nomor Telepon
+                        + model.getValueAt(i, 4) // Kategori
+                        + "\n"
+                );
             }
 
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileToSave))) {
-                writer.write("ID,Nama,Nomor Telepon,Kategori\n"); // Header CSV
-                for (int i = 0; i < model.getRowCount(); i++) {
-                    writer.write(
-                            model.getValueAt(i, 0) + ","
-                            + model.getValueAt(i, 1) + ","
-                            + model.getValueAt(i, 2) + ","
-                            + model.getValueAt(i, 3) + "\n");
-                }
-                JOptionPane.showMessageDialog(this, "Data berhasil diekspor "
-                        + "ke " + fileToSave.getAbsolutePath());
-            } catch (IOException ex) {
-                showError("Gagal menulis file: " + ex.getMessage());
-            }
+            JOptionPane.showMessageDialog(this, "Data berhasil diekspor ke " + fileToSave.getAbsolutePath());
+        } catch (IOException ex) {
+            showError("Gagal menulis file: " + ex.getMessage());
         }
     }
+
+}
 
     private void importFromCSV() {
-        showCSVGuide();
-        int confirm = JOptionPane.showConfirmDialog(
-                this,
-                "Apakah Anda yakin file CSV yang dipilih sudah sesuai dengan format?",
-                "Konfirmasi Impor CSV",
-                JOptionPane.YES_NO_OPTION
-        );
 
-        if (confirm == JOptionPane.YES_OPTION) {
-            JFileChooser fileChooser = new JFileChooser();
-            fileChooser.setDialogTitle("Pilih File CSV");
-            int userSelection = fileChooser.showOpenDialog(this);
+    showCSVGuide();
+    int confirm = JOptionPane.showConfirmDialog(
+            this,
+            "Apakah Anda yakin file CSV yang dipilih sudah sesuai dengan format?",
+            "Konfirmasi Impor CSV",
+            JOptionPane.YES_NO_OPTION
+    );
 
-            if (userSelection == JFileChooser.APPROVE_OPTION) {
-                File fileToOpen = fileChooser.getSelectedFile();
-                try (BufferedReader reader = new BufferedReader(new FileReader(fileToOpen))) {
-                    String line = reader.readLine(); // Baca header
-                    if (!validateCSVHeader(line)) {
-                        JOptionPane.showMessageDialog(this, "Format header CSV tidak valid. Pastikan header adalah: ID,Nama,Nomor Telepon,Kategori",
-                                "Kesalahan CSV", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
+    if (confirm == JOptionPane.YES_OPTION) {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Pilih File CSV");
+        int userSelection = fileChooser.showOpenDialog(this);
 
-                    int rowCount = 0;
-                    int errorCount = 0;
-                    int duplicateCount = 0;
-                    StringBuilder errorLog = new StringBuilder("Baris dengan kesalahan:\n");
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            File fileToOpen = fileChooser.getSelectedFile();
+            try (BufferedReader reader = new BufferedReader(new FileReader(fileToOpen))) {
 
-                    while ((line = reader.readLine()) != null) {
-                        rowCount++;
-                        String[] data = line.split(",");
-
-                        if (data.length != 4) {
-                            errorCount++;
-                            errorLog.append("Baris ").append(rowCount
-                                    + 1).append(": Format kolom tidak sesuai.\n");
-                            continue;
-                        }
-                        String nama = data[1].trim();
-                        String nomorTelepon = data[2].trim();
-                        String kategori = data[3].trim();
-
-                        if (nama.isEmpty() || nomorTelepon.isEmpty()) {
-                            errorCount++;
-                            errorLog.append("Baris ").append(rowCount
-                                    + 1).append(": Nama atau Nomor Telepon kosong.\n");
-                            continue;
-                        }
-
-                        if (!validatePhoneNumber(nomorTelepon)) {
-                            errorCount++;
-                            errorLog.append("Baris ").append(rowCount
-                                    + 1).append(": Nomor Telepon tidak valid.\n");
-                            continue;
-                        }
-
-                        try {
-                            if (controller.isDuplicatePhoneNumber(nomorTelepon, null)) {
-                                duplicateCount++;
-                                errorLog.append("Baris ").append(rowCount
-                                        + 1).append(": Kontak sudah ada.\n");
-                                continue;
-                            }
-                        } catch (SQLException ex) {
-                            Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(Level.SEVERE, null, ex);
-                        }
-                        try {
-                            controller.addContact(nama, nomorTelepon,
-                                    kategori);
-                        } catch (SQLException ex) {
-                            errorCount++;
-                            errorLog.append("Baris ").append(rowCount
-                                    + 1).append(": Gagal menyimpan ke database - ")
-                                    .append(ex.getMessage()).append("\n");
-                        }
-                    }
-                    loadContacts();
-
-                    if (errorCount > 0 || duplicateCount > 0) {
-                        errorLog.append("\nTotal baris dengan kesalahan: ").append(errorCount).append("\n");
-                        errorLog.append("Total baris duplikat: ").append(duplicateCount).append("\n");
-                        JOptionPane.showMessageDialog(this, errorLog.toString(), "Kesalahan Impor", JOptionPane.WARNING_MESSAGE);
-                    } else {
-                        JOptionPane.showMessageDialog(this, "Semua data berhasil diimpor.");
-                    }
-                } catch (IOException ex) {
-                    showError("Gagal membaca file: " + ex.getMessage());
+                String line = reader.readLine(); // Baca header
+                if (!validateCSVHeader(line)) {
+                    JOptionPane.showMessageDialog(this,
+                            "Format header CSV tidak valid. Gunakan: ID,Nama,Nomor Telepon,Kategori",
+                            "Kesalahan CSV", JOptionPane.ERROR_MESSAGE);
+                    return;
                 }
+
+                int rowCount = 0;
+                int errorCount = 0;
+                int duplicateCount = 0;
+                int importedCount = 0;
+
+                StringBuilder errorLog = new StringBuilder("Daftar Kesalahan:\n");
+
+                while ((line = reader.readLine()) != null) {
+                    rowCount++;
+                    String[] data = line.split(",");
+
+                    if (data.length != 4) {
+                        errorCount++;
+                        errorLog.append("Baris ").append(rowCount + 1)
+                                .append(": Format kolom tidak sesuai.\n");
+                        continue;
+                    }
+
+                    String nama = data[1].trim();
+                    String nomorTelepon = data[2].trim();
+                    String kategori = data[3].trim().isEmpty() ? "Lainnya" : data[3].trim();
+
+                    // Validasi kosong
+                    if (nama.isEmpty() || nomorTelepon.isEmpty()) {
+                        errorCount++;
+                        errorLog.append("Baris ").append(rowCount + 1)
+                                .append(": Nama atau Nomor Telepon kosong.\n");
+                        continue;
+                    }
+
+                    // Validasi nomor telepon
+                    if (!validatePhoneNumber(nomorTelepon)) {
+                        errorCount++;
+                        errorLog.append("Baris ").append(rowCount + 1)
+                                .append(": Nomor telepon tidak valid.\n");
+                        continue;
+                    }
+
+                    // Cek duplikat di JTable
+                    boolean isDuplicateInTable = false;
+                    for (int i = 0; i < model.getRowCount(); i++) {
+                        String existingNumber = model.getValueAt(i, 3).toString().trim();
+                        if (existingNumber.equalsIgnoreCase(nomorTelepon)) {
+                            isDuplicateInTable = true;
+                            break;
+                        }
+                    }
+
+                    if (isDuplicateInTable) {
+                        duplicateCount++;
+                        errorLog.append("Baris ").append(rowCount + 1)
+                                .append(": Nomor telepon sudah ada di tabel.\n");
+                        continue;
+                    }
+
+                    // Cek duplikat di database
+                    try {
+                        if (controller.isDuplicatePhoneNumber(nomorTelepon, null)) {
+                            duplicateCount++;
+                            errorLog.append("Baris ").append(rowCount + 1)
+                                    .append(": Nomor telepon sudah ada di database.\n");
+                            continue;
+                        }
+                    } catch (SQLException ex) {
+                        errorCount++;
+                        errorLog.append("Baris ").append(rowCount + 1)
+                                .append(": Gagal memeriksa database.\n");
+                        continue;
+                    }
+
+                    // Simpan ke DB
+                    try {
+                        controller.addContact(nama, nomorTelepon, kategori);
+                        importedCount++;
+                    } catch (SQLException ex) {
+                        errorCount++;
+                        errorLog.append("Baris ").append(rowCount + 1)
+                                .append(": Gagal menyimpan ke database - ")
+                                .append(ex.getMessage()).append("\n");
+                    }
+                }
+
+                loadContacts(); // Refresh tabel setelah import
+
+                // Tampilkan ringkasan
+                StringBuilder summary = new StringBuilder();
+                summary.append("Import selesai.\n")
+                        .append("Total Baris Dibaca: ").append(rowCount).append("\n")
+                        .append("Berhasil Diimpor: ").append(importedCount).append("\n")
+                        .append("Duplikat: ").append(duplicateCount).append("\n")
+                        .append("Error: ").append(errorCount).append("\n");
+
+                if (errorCount > 0 || duplicateCount > 0) {
+                    summary.append("\nDetail Kesalahan:\n").append(errorLog);
+                    JOptionPane.showMessageDialog(this, summary.toString(),
+                            "Hasil Import", JOptionPane.WARNING_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, summary.toString(),
+                            "Hasil Import", JOptionPane.INFORMATION_MESSAGE);
+                }
+
+            } catch (IOException ex) {
+                showError("Gagal membaca file: " + ex.getMessage());
             }
         }
+
     }
+
+}
 
     private void showCSVGuide() {
-        String guideMessage = "Format CSV untuk impor data:\n"
-                + "- Header wajib: ID, Nama, Nomor Telepon, Kategori\n"
-                + "- ID dapat kosong (akan diisi otomatis)\n"
-                + "- Nama dan Nomor Telepon wajib diisi\n"
-                + "- Contoh isi file CSV:\n"
-                + " 1, Andi, 08123456789, Teman\n"
-                + " 2, Budi Doremi, 08567890123, Keluarga\n\n"
-                + "Pastikan file CSV sesuai format sebelum melakukan impor.";
-        JOptionPane.showMessageDialog(this, guideMessage, "Panduan Format "
-                + "CSV", JOptionPane.INFORMATION_MESSAGE);
-    }
+    String guideMessage = "Format CSV untuk impor data:\n"
+            + "- Header wajib: ID, Nama, Nomor Telepon, Kategori\n"
+            + "- ID dapat kosong (akan diisi otomatis)\n"
+            + "- Nama dan Nomor Telepon wajib diisi\n"
+            + "- Contoh isi file CSV:\n"
+            + " 1, Andi, 08123456789, Teman\n"
+            + " 2, Budi Doremi, 08567890123, Keluarga\n\n"
+            + "Pastikan file CSV sesuai format sebelum melakukan impor.";
+    JOptionPane.showMessageDialog(this, guideMessage, "Panduan Format "
+            + "CSV", JOptionPane.INFORMATION_MESSAGE);
+}
 
     private boolean validateCSVHeader(String header) {
-        return header != null
-                && header.trim().equalsIgnoreCase("ID,Nama,Nomor Telepon,Kategori");
-    }
+    return header != null
+            && header.trim().equalsIgnoreCase("ID,Nama,Nomor Telepon,Kategori");
+}
 
     /**
      * @param args the command line arguments
      */
     public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+    /* Set the Nimbus look and feel */
+    //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+    /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
          * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
+     */
+    try {
+        for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+            if ("Nimbus".equals(info.getName())) {
+                javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                break;
             }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
         }
-        //</editor-fold>
-
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                new PengelolaanKontakFrame().setVisible(true);
-            }
-        });
+    } catch (ClassNotFoundException ex) {
+        java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+    } catch (InstantiationException ex) {
+        java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+    } catch (IllegalAccessException ex) {
+        java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+    } catch (javax.swing.UnsupportedLookAndFeelException ex) {
+        java.util.logging.Logger.getLogger(PengelolaanKontakFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
     }
+    //</editor-fold>
+
+    /* Create and display the form */
+    java.awt.EventQueue.invokeLater(new Runnable() {
+        public void run() {
+            new PengelolaanKontakFrame().setVisible(true);
+        }
+    });
+}
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnEdit;
