@@ -180,7 +180,7 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
     private void initComponents() {
 
         jPanel2 = new javax.swing.JPanel();
-        jLabel1 = new javax.swing.JLabel();
+        lblJudul = new javax.swing.JLabel();
         jPanel1 = new javax.swing.JPanel();
         jPanel3 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
@@ -206,10 +206,10 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
         jPanel2.setBackground(new java.awt.Color(95, 102, 171));
         jPanel2.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 15, 15));
 
-        jLabel1.setFont(new java.awt.Font("Tahoma", 1, 18)); // NOI18N
-        jLabel1.setForeground(new java.awt.Color(255, 255, 255));
-        jLabel1.setText("Aplikasi Pengelolaan Kontak");
-        jPanel2.add(jLabel1);
+        lblJudul.setFont(new java.awt.Font("Tahoma", 1, 18)); // NOI18N
+        lblJudul.setForeground(new java.awt.Color(255, 255, 255));
+        lblJudul.setText("Aplikasi Pengelolaan Kontak");
+        jPanel2.add(lblJudul);
 
         getContentPane().add(jPanel2, java.awt.BorderLayout.NORTH);
 
@@ -726,7 +726,6 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
     private javax.swing.JButton btnImport;
     private javax.swing.JButton btnTambah;
     private javax.swing.JComboBox<String> cmbKategori;
-    private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
@@ -737,6 +736,7 @@ public class PengelolaanKontakFrame extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JLabel lblJudul;
     private javax.swing.JTable tblKontak;
     private javax.swing.JTextField txtNama;
     private javax.swing.JTextField txtNomorTelepon;
